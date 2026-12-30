@@ -30,12 +30,16 @@ export const userResponseSchema = z.object({
   updated_at: z.string(),
 })
 
-export const authResponseSchema = z.object({
+// Refresh reads only this, so a change to the user shape can't break it.
+export const tokenResponseSchema = z.object({
   access_token: z.string(),
   refresh_token: z.string(),
   // Seconds, relative to the response.
   expires_in: z.number(),
   refresh_expires_in: z.number(),
+})
+
+export const authResponseSchema = tokenResponseSchema.extend({
   user: userResponseSchema,
 })
 
@@ -59,6 +63,7 @@ export const sessionResponseSchema = z.object({
 
 export type ErrorResponse = z.infer<typeof errorResponseSchema>
 export type UserResponse = z.infer<typeof userResponseSchema>
+export type TokenResponse = z.infer<typeof tokenResponseSchema>
 export type AuthResponse = z.infer<typeof authResponseSchema>
 export type IdentityResponse = z.infer<typeof identityResponseSchema>
 export type UsernameAvailableResponse = z.infer<
