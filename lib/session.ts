@@ -13,6 +13,8 @@ export const REFRESH_COOKIE = `${TOKEN_COOKIE_PREFIX}zeddius_refresh_token`
 const VERIFICATION_SENT_COOKIE = "zeddius_verification_sent_at"
 
 export const RESEND_COOLDOWN_SECONDS = 30
+// Matches zeddius-api's verification link TTL.
+const VERIFICATION_LINK_LIFETIME_SECONDS = 30 * 60
 
 // Expires the cookie before the API rejects the token, so the proxy refreshes instead of forwarding a 401.
 const ACCESS_COOKIE_LIFETIME_FRACTION = 0.9
@@ -72,8 +74,13 @@ export async function markVerificationSent(): Promise<void> {
   store.set(
     VERIFICATION_SENT_COOKIE,
     String(Date.now()),
-    cookieOptions(RESEND_COOLDOWN_SECONDS)
+    cookieOptions(VERIFICATION_LINK_LIFETIME_SECONDS)
   )
+}
+
+// True while a link sent from this browser should still work.
+export async function hasLiveVerificationLink(): Promise<boolean> {
+  return (await cookies()).has(VERIFICATION_SENT_COOKIE)
 }
 
 export async function getResendCooldownSeconds(): Promise<number> {
