@@ -1,5 +1,9 @@
 import type { ApiFailure } from "@/lib/api/client"
 
+// Shown when proxy.ts can't refresh the session.
+export const UNAVAILABLE_MESSAGE =
+  "Couldn't reach Zeddius. Try again in a moment."
+
 function sentence(message: string) {
   const capitalized = message.charAt(0).toUpperCase() + message.slice(1)
   return capitalized.endsWith(".") ? capitalized : `${capitalized}.`

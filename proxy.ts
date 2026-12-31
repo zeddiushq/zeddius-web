@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server"
 
 import { unauthedRequest } from "@/lib/api/client"
 import { tokenResponseSchema } from "@/lib/api/response-schemas"
+import { UNAVAILABLE_MESSAGE } from "@/lib/auth/errors"
 import {
   ACCESS_COOKIE,
   REFRESH_COOKIE,
@@ -9,8 +10,6 @@ import {
   cookieToDelete,
   refreshCookieOptions,
 } from "@/lib/session"
-
-const UNAVAILABLE_MESSAGE = "Couldn't reach Zeddius. Try again in a moment."
 
 // The only place tokens are refreshed: refresh rotates the pair, so concurrent refreshes
 // would invalidate each other, and cookies can only be set before render.
