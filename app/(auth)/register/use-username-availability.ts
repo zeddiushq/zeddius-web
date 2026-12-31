@@ -39,33 +39,38 @@ export function useUsernameAvailability(input: string): UsernameAvailability {
     if (!debounced) return
 
     const controller = new AbortController()
-    fetch(`/api/username/available?username=${encodeURIComponent(debounced)}`, {
-      signal: controller.signal,
-    })
-      .then(async (res) => {
+
+    async function check(candidate: string) {
+      try {
+        const res = await fetch(
+          `/api/username/available?username=${encodeURIComponent(candidate)}`,
+          { signal: controller.signal }
+        )
         const retryAfter = res.headers.get("Retry-After")
         if (res.status === 429 && retryAfter !== null) {
           return setResult({
-            username: debounced,
+            username: candidate,
             status: "rate-limited",
-            // The API rounds the wait down to whole seconds.
-            secondsLeft: Number(retryAfter) + 1,
+            secondsLeft: Number(retryAfter),
           })
         }
-        if (!res.ok) return setResult({ username: debounced, status: "error" })
+        if (!res.ok) {
+          return setResult({ username: candidate, status: "error" })
+        }
         const { available } = usernameAvailableResponseSchema.parse(
           await res.json()
         )
         setResult({
-          username: debounced,
+          username: candidate,
           status: available ? "available" : "unavailable",
         })
-      })
-      .catch((error: unknown) => {
+      } catch (error) {
         if (error instanceof DOMException && error.name === "AbortError") return
-        setResult({ username: debounced, status: "error" })
-      })
+        setResult({ username: candidate, status: "error" })
+      }
+    }
 
+    check(debounced)
     return () => controller.abort()
   }, [debounced, attempt])
 
