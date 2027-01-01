@@ -22,12 +22,17 @@ export function UsernameHint({
     case "available":
       return (
         <span className="flex items-center gap-1.5 text-success-foreground">
-          <CheckIcon className="size-3" />
-          {username} is available
+          <CheckIcon className="size-3" />@{username} is available
         </span>
       )
     case "rate-limited":
-      return `Too many checks. Trying again in ${availability.secondsLeft}s…`
+      return (
+        <span>
+          Too many checks. Trying again
+          {/* Hidden so the live region doesn't announce every tick. */}
+          <span aria-hidden> in {availability.secondsLeft}s</span>…
+        </span>
+      )
     case "error":
       return (
         <>

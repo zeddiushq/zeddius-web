@@ -32,7 +32,7 @@ import {
   FramePanel,
   FrameTitle,
 } from "@/components/ui/frame"
-import { Input } from "@/components/ui/input"
+import { PasswordInput } from "@/components/password-input"
 import {
   resetPasswordSchema,
   type ResetPasswordValues,
@@ -89,7 +89,12 @@ export function ResetPasswordForm({ token }: { token: string }) {
         </FrameDescription>
       </FrameHeader>
       <FramePanel>
-        <Form className="flex flex-col gap-4" onSubmit={handleSubmit(onSubmit)}>
+        <Form
+          // Before hydration a submit is native, and GET would put the fields in the URL.
+          method="post"
+          className="flex flex-col gap-4"
+          onSubmit={handleSubmit(onSubmit)}
+        >
           {result?.status === "error" ? (
             <Alert variant="error">
               <AlertCircleIcon />
@@ -107,18 +112,15 @@ export function ResetPasswordForm({ token }: { token: string }) {
                 dirty={fieldState.isDirty}
               >
                 <FieldLabel>New password</FieldLabel>
-                <Input
+                <PasswordInput
                   name={field.name}
                   ref={field.ref}
                   value={field.value}
                   onBlur={field.onBlur}
                   onValueChange={field.onChange}
-                  type="password"
                   autoComplete="new-password"
                 />
-                {fieldState.error ? null : (
-                  <FieldDescription>At least 8 characters.</FieldDescription>
-                )}
+                <FieldDescription>At least 8 characters.</FieldDescription>
                 <FieldError match={!!fieldState.error}>
                   {fieldState.error?.message}
                 </FieldError>

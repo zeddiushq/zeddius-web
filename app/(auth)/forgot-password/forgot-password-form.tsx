@@ -86,7 +86,12 @@ export function ForgotPasswordForm() {
         </FrameDescription>
       </FrameHeader>
       <FramePanel>
-        <Form className="flex flex-col gap-4" onSubmit={handleSubmit(onSubmit)}>
+        <Form
+          // Before hydration a submit is native, and GET would put the fields in the URL.
+          method="post"
+          className="flex flex-col gap-4"
+          onSubmit={handleSubmit(onSubmit)}
+        >
           {formError ? (
             <Alert variant="error">
               <AlertCircleIcon />
