@@ -1,0 +1,10 @@
+.git
+.gitignore
+.github
+.next
+node_modules
+npm-debug.log
+Dockerfile
+.env*
+*.tsbuildinfo
+README.md
