@@ -6,11 +6,11 @@ export function ProviderButtons() {
   return (
     <>
       <div className="flex flex-col gap-2">
-        <Button variant="outline" size="lg" className="w-full" disabled>
+        <Button variant="secondary" size="lg" className="w-full" disabled>
           <AppleIcon />
           Apple coming soon
         </Button>
-        <Button variant="outline" size="lg" className="w-full" disabled>
+        <Button variant="secondary" size="lg" className="w-full" disabled>
           <GoogleIcon />
           Google coming soon
         </Button>

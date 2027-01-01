@@ -28,6 +28,12 @@ import {
   FrameTitle,
 } from "@/components/ui/frame"
 import { Input } from "@/components/ui/input"
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText,
+} from "@/components/ui/input-group"
 import { PasswordInput } from "@/components/password-input"
 import { registerSchema, type RegisterValues } from "@/lib/auth/form-schemas"
 
@@ -112,17 +118,21 @@ export function RegisterForm() {
                   dirty={fieldState.isDirty}
                 >
                   <FieldLabel>Username</FieldLabel>
-                  <Input
-                    name={field.name}
-                    ref={field.ref}
-                    value={field.value}
-                    onBlur={field.onBlur}
-                    onValueChange={field.onChange}
-                    type="text"
-                    autoCapitalize="none"
-                    autoComplete="off"
-                    placeholder="yourname"
-                  />
+                  <InputGroup className="has-data-[align=inline-start]:**:[input]:ps-0">
+                    <InputGroupAddon>
+                      <InputGroupText>zeddius.com/</InputGroupText>
+                    </InputGroupAddon>
+                    <InputGroupInput
+                      name={field.name}
+                      ref={field.ref}
+                      value={field.value}
+                      onBlur={field.onBlur}
+                      onValueChange={field.onChange}
+                      type="text"
+                      autoCapitalize="none"
+                      autoComplete="off"
+                    />
+                  </InputGroup>
                   <FieldDescription
                     aria-live="polite"
                     className="flex items-center gap-1.5"
