@@ -1,0 +1,52 @@
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to deploy (e.g. 0.1.0)
+        required: true
+      environment:
+        description: Environment to deploy to
+        required: true
+        type: choice
+        options:
+          - development
+          - production
+
+jobs:
+  deploy:
+    name: Deploy
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Setup GCP
+        uses: zeddiushq/github-actions/setup-gcp@main
+        with:
+          workload_identity_provider: ${{ vars.WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.SERVICE_ACCOUNT }}
+
+      - name: Deploy to Cloud Run
+        run: |
+          gcloud run deploy zeddius-web \
+            --image us-central1-docker.pkg.dev/${{ vars.GCP_PROJECT }}/docker/zeddius-web:${{ inputs.version }} \
+            --region us-central1 \
+            --project ${{ vars.GCP_PROJECT }} \
+            --service-account ${{ vars.RUNTIME_SERVICE_ACCOUNT }} \
+            --platform managed \
+            --port 8080 \
+            --ingress all \
+            --allow-unauthenticated \
+            --execution-environment gen2 \
+            --memory ${{ vars.CLOUD_RUN_MEMORY }} \
+            --cpu 1 \
+            --min-instances ${{ vars.CLOUD_RUN_MIN_INSTANCES }} \
+            --max-instances ${{ vars.CLOUD_RUN_MAX_INSTANCES }} \
+            --timeout 300 \
+            --set-env-vars NODE_ENV=production,ZEDDIUS_API_URL=${{ vars.ZEDDIUS_API_URL }},WEB_BASE_URL=${{ vars.WEB_BASE_URL }} \
+            --clear-secrets \
+            --quiet
