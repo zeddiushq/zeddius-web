@@ -2,7 +2,9 @@ import "server-only"
 
 import { z } from "zod"
 
-const origin = z.url().transform((url) => url.replace(/\/+$/, ""))
+const origin = z
+  .url({ protocol: /^https?$/ })
+  .transform((url) => url.replace(/\/+$/, ""))
 
 const envSchema = z.object({
   ZEDDIUS_API_URL: origin,

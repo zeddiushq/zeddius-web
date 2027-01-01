@@ -30,20 +30,30 @@ export const userResponseSchema = z.object({
   updated_at: z.string(),
 })
 
-export const authResponseSchema = z.object({
+// Refresh reads only this, so a change to the user shape can't break it.
+export const tokenResponseSchema = z.object({
   access_token: z.string(),
   refresh_token: z.string(),
   // Seconds, relative to the response.
   expires_in: z.number(),
   refresh_expires_in: z.number(),
+})
+
+export const authResponseSchema = tokenResponseSchema.extend({
   user: userResponseSchema,
+})
+
+export const identityResponseSchema = z.object({
+  id: z.uuid(),
+  email: z.string(),
+  email_verified_at: z.string().nullable(),
 })
 
 export const usernameAvailableResponseSchema = z.object({
   available: z.boolean(),
 })
 
-export const sessionSchema = z.object({
+export const sessionResponseSchema = z.object({
   id: z.uuid(),
   created_at: z.string(),
   expires_at: z.string(),
@@ -53,49 +63,10 @@ export const sessionSchema = z.object({
 
 export type ErrorResponse = z.infer<typeof errorResponseSchema>
 export type UserResponse = z.infer<typeof userResponseSchema>
+export type TokenResponse = z.infer<typeof tokenResponseSchema>
 export type AuthResponse = z.infer<typeof authResponseSchema>
+export type IdentityResponse = z.infer<typeof identityResponseSchema>
 export type UsernameAvailableResponse = z.infer<
   typeof usernameAvailableResponseSchema
 >
-export type Session = z.infer<typeof sessionSchema>
-
-export type RegisterRequest = {
-  email: string
-  username: string
-  display_name: string
-  password: string
-}
-
-export type LoginRequest = {
-  email: string
-  password: string
-}
-
-export type RefreshRequest = {
-  refresh_token: string
-}
-
-export type VerifyEmailRequest = {
-  token: string
-}
-
-export type ForgotPasswordRequest = {
-  email: string
-}
-
-export type ResetPasswordRequest = {
-  token: string
-  new_password: string
-}
-
-export type AppleAuthRequest = {
-  identity_token: string
-  nonce?: string
-}
-
-export type AppleCompleteRequest = {
-  identity_token: string
-  username: string
-  display_name: string
-  nonce?: string
-}
+export type SessionResponse = z.infer<typeof sessionResponseSchema>

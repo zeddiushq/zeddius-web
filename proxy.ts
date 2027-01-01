@@ -1,25 +1,33 @@
 import { NextResponse, type NextRequest } from "next/server"
 
-import { publicRequest } from "@/lib/api/client"
-import { authResponseSchema } from "@/lib/api/schemas"
+import { unauthedRequest } from "@/lib/api/client"
+import { tokenResponseSchema } from "@/lib/api/response-schemas"
+import { UNAVAILABLE_MESSAGE } from "@/lib/auth/errors"
 import {
   ACCESS_COOKIE,
   REFRESH_COOKIE,
   accessCookieOptions,
+  cookieToDelete,
   refreshCookieOptions,
 } from "@/lib/session"
 
 // The only place tokens are refreshed: refresh rotates the pair, so concurrent refreshes
 // would invalidate each other, and cookies can only be set before render.
 export async function proxy(request: NextRequest) {
+  // Only reachable through the rewrite below, which doesn't run the proxy again.
+  if (request.nextUrl.pathname === "/unavailable") {
+    return NextResponse.redirect(new URL("/", request.url))
+  }
+
   const refreshToken = request.cookies.get(REFRESH_COOKIE)?.value
   if (!refreshToken || request.cookies.has(ACCESS_COOKIE)) {
     return NextResponse.next()
   }
 
-  const result = await publicRequest("POST", "/auth/refresh", {
+  const result = await unauthedRequest("POST", "/auth/refresh", {
     body: { refresh_token: refreshToken },
-    schema: authResponseSchema,
+    responseSchema: tokenResponseSchema,
+    userAgent: request.headers.get("user-agent"),
   })
 
   if (result.ok) {
@@ -41,15 +49,33 @@ export async function proxy(request: NextRequest) {
     return response
   }
 
-  // Only a rejected token ends the session; a network error or 5xx leaves it for the next request.
-  if (result.failure.status === 401) {
+  // Only a rejected token ends the session.
+  if (result.failure.kind === "api" && result.failure.status === 401) {
     request.cookies.delete(REFRESH_COOKIE)
     const response = NextResponse.next({ request })
-    response.cookies.delete(REFRESH_COOKIE)
+    response.cookies.delete(cookieToDelete(REFRESH_COOKIE))
     return response
   }
 
-  return NextResponse.next()
+  // Route handlers under /api answer for themselves.
+  if (request.nextUrl.pathname.startsWith("/api/")) {
+    return NextResponse.next()
+  }
+  return unavailable(request)
+}
+
+// Rendering without an access token would end the session, so stop here and keep the refresh token.
+function unavailable(request: NextRequest) {
+  // A rewrite could still run a Server Action, so answer it directly.
+  if (request.headers.has("next-action")) {
+    return new NextResponse(UNAVAILABLE_MESSAGE, {
+      status: 503,
+      headers: { "Content-Type": "text/plain" },
+    })
+  }
+  return NextResponse.rewrite(new URL("/unavailable", request.url), {
+    status: 503,
+  })
 }
 
 // Prefetches are excluded here because Next hides its prefetch header from the proxy itself.

@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { AlertCircleIcon } from "lucide-react"
 import Link from "next/link"
-import { useState } from "react"
+import { useState, useTransition } from "react"
 import { Controller, useForm } from "react-hook-form"
 
 import { loginAction } from "./actions"
@@ -20,30 +20,26 @@ import {
   FrameTitle,
 } from "@/components/ui/frame"
 import { Input } from "@/components/ui/input"
-import { Separator } from "@/components/ui/separator"
-import { AppleIcon, GoogleIcon } from "@/components/provider-icons"
-import { loginSchema, type LoginValues } from "@/lib/auth/schemas"
+import { PasswordInput } from "@/components/password-input"
+import { ProviderButtons } from "@/components/provider-buttons"
+import { loginSchema, type LoginValues } from "@/lib/auth/form-schemas"
 
 export function LoginForm() {
   const [formError, setFormError] = useState<string | null>(null)
-  const {
-    control,
-    handleSubmit,
-    formState: { isSubmitting },
-  } = useForm<LoginValues>({
+  const [isPending, startTransition] = useTransition()
+  const { control, handleSubmit } = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
     mode: "onTouched",
     defaultValues: { email: "", password: "" },
   })
 
-  async function onSubmit(values: LoginValues) {
+  // No try/catch: the action's redirect() rejects this await, and Next has to receive it.
+  function onSubmit(values: LoginValues) {
     setFormError(null)
-    try {
+    startTransition(async () => {
       const result = await loginAction(values)
       setFormError(result.error)
-    } catch {
-      setFormError("Something went wrong. Please try again.")
-    }
+    })
   }
 
   return (
@@ -53,28 +49,13 @@ export function LoginForm() {
         <FrameDescription>Log in to your Zeddius account</FrameDescription>
       </FrameHeader>
       <FramePanel className="flex flex-col gap-4">
-        <div className="flex flex-col gap-2">
-          <Button
-            variant="outline"
-            size="lg"
-            className="w-full"
-            render={<a href="/api/auth/apple/start" />}
-          >
-            <AppleIcon />
-            Continue with Apple
-          </Button>
-          <Button variant="outline" size="lg" className="w-full" disabled>
-            <GoogleIcon />
-            Google coming soon
-          </Button>
-        </div>
-        <div className="relative h-5 text-sm">
-          <Separator className="absolute inset-0 top-1/2" />
-          <span className="relative mx-auto block w-fit bg-background px-2 text-muted-foreground">
-            or continue with email
-          </span>
-        </div>
-        <Form className="flex flex-col gap-4" onSubmit={handleSubmit(onSubmit)}>
+        <ProviderButtons />
+        <Form
+          // Before hydration a submit is native, and GET would put the fields in the URL.
+          method="post"
+          className="flex flex-col gap-4"
+          onSubmit={handleSubmit(onSubmit)}
+        >
           {formError ? (
             <Alert variant="error">
               <AlertCircleIcon />
@@ -101,7 +82,7 @@ export function LoginForm() {
                   onValueChange={field.onChange}
                   type="text"
                   inputMode="email"
-                  autoComplete="email"
+                  autoComplete="username"
                   placeholder="you@example.com"
                 />
                 <FieldError match={!!fieldState.error}>
@@ -129,13 +110,12 @@ export function LoginForm() {
                     Forgot password?
                   </Link>
                 </div>
-                <Input
+                <PasswordInput
                   name={field.name}
                   ref={field.ref}
                   value={field.value}
                   onBlur={field.onBlur}
                   onValueChange={field.onChange}
-                  type="password"
                   autoComplete="current-password"
                 />
                 <FieldError match={!!fieldState.error}>
@@ -144,7 +124,7 @@ export function LoginForm() {
               </Field>
             )}
           />
-          <Button type="submit" size="lg" loading={isSubmitting}>
+          <Button type="submit" size="lg" loading={isPending}>
             Log in
           </Button>
         </Form>
